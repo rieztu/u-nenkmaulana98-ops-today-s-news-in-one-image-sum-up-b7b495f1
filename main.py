@@ -1,4 +1,4 @@
-import zlib as z,struct as s,os
+import zlib as z,struct as s,os,tempfile
 W=800;H=1000
 P=bytearray([255])*W*H
 A="0123456789ABCDEFGHIJKLMNOPQRSTUV"
@@ -49,4 +49,15 @@ U("SEVEN STORIES - ONE DAY - 6 DECEMBER 2026",y+24,2)
 def K(t,d):return s.pack(">I",len(d))+t+d+s.pack(">I",z.crc32(t+d)&4294967295)
 r=b"".join(b"\0"+bytes(P[i*W:(i+1)*W]) for i in range(H))
 d=b"\x89PNG\r\n\x1a\n"+K(b"IHDR",s.pack(">IIBBBBB",W,H,8,0,0,0,0))+K(b"IDAT",z.compress(r,9))+K(b"IEND",b"")
-open(os.path.join(os.environ.get("OUTPUT_DIR","."),"entry.png"),"wb").write(d)
+out=None
+for f in (os.environ.get("MAKEFUN_OUTPUT_DIR"), os.environ.get("OUTPUT_DIR"), tempfile.gettempdir(), "."):
+ if not f: continue
+ try:
+  p=os.path.join(f,"entry.png")
+  with open(p,"wb") as h: h.write(d)
+  os.chmod(p,0o644)
+  out=p
+  break
+ except OSError: continue
+if out is None: raise SystemExit(1)
+print("wrote "+out)
